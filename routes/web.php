@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -38,6 +39,9 @@ Route::get('/', function () {
 |--------------------------------------------------------------------------
 | Routes to add: /reports, /reports/screenings, /reports/{child}/pdf
 */
+Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+Route::get('/reports/screenings', [ReportController::class, 'screenings'])->name('reports.screenings');
+Route::get('/reports/{child}/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
 
 /*
 |--------------------------------------------------------------------------

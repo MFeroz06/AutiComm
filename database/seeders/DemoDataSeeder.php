@@ -63,7 +63,7 @@ class DemoDataSeeder extends Seeder
             'state' => 'Johor',
             'medical_condition' => 'Delayed speech response',
             'language_preference' => 'English',
-            'bppoku_status' => 'Pending',
+            'bppoku_status' => 'Registered',
             'screening_status' => 'High Risk',
             'is_active' => true,
         ]);
@@ -168,7 +168,54 @@ class DemoDataSeeder extends Seeder
             'progress_percentage' => 52.50,
             'progress_trend' => 'Steady Growth',
             'date_range_start' => now()->subDays(7)->toDateString(),
-            'date_range_end' => now()->toDateString(),
+            'date_range_end' => now()->subDays(0)->toDateString(),
+        ]);
+
+        // 8. Second Parent & Newly Registered Child (No screenings/logs yet — demonstrates NGO vs Parent scoping & TC010_02 Empty State)
+        $secondParentUser = User::create([
+            'name' => 'Farah Nabila',
+            'email' => 'parent2@auticomm.test',
+            'password' => Hash::make('Parent1234'),
+            'role' => 'Parents/Guardian',
+            'account_status' => 'Active',
+        ]);
+
+        ParentGuardian::create([
+            'user_id' => $secondParentUser->id,
+            'mykad_passport_number' => '920819-01-6128',
+            'full_name' => 'Farah Nabila Binti Zulkifli',
+            'nationality' => 'Malaysian',
+            'relationship' => 'Mother',
+            'occupation' => 'Teacher',
+            'salary_range' => 'RM3,000 - RM5,000',
+            'permanent_address' => 'No. 28, Jalan Universiti 12, Taman Universiti',
+            'permanent_postcode' => '81300',
+            'permanent_city' => 'Skudai',
+            'permanent_state' => 'Johor',
+            'correspondence_address' => 'No. 28, Jalan Universiti 12, Taman Universiti',
+            'postcode' => '81300',
+            'city' => 'Skudai',
+            'state' => 'Johor',
+            'mobile_no' => '012-7788990',
+        ]);
+
+        Child::create([
+            'parent_id' => $secondParentUser->id,
+            'mykid_number' => '250210-01-5522',
+            'full_name' => 'Nur Aisyah Binti Zulkifli',
+            'date_of_birth' => now()->subMonths(20)->toDateString(),
+            'gender' => 'Female',
+            'nationality' => 'Malaysian',
+            'education_category' => 'Not Yet Enrolled',
+            'correspondence_address' => 'No. 28, Jalan Universiti 12, Taman Universiti',
+            'city' => 'Skudai',
+            'postcode' => '81300',
+            'state' => 'Johor',
+            'medical_condition' => null,
+            'language_preference' => 'Malay',
+            'bppoku_status' => 'Pending',
+            'screening_status' => 'Not Screened',
+            'is_active' => true,
         ]);
     }
 }
