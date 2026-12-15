@@ -76,8 +76,12 @@
                             <span>M-CHAT-R Screening</span>
                         </a>
                         <a href="{{ url('/aac/child') }}"
-                           class="flex items-center justify-between px-3 py-2.5 rounded-lg transition {{ request()->is('aac*') ? 'bg-[#D5E9F7] text-[#1B6B93] font-semibold' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
-                            <span>AAC Mode</span>
+                           class="flex items-center justify-between px-3 py-2.5 rounded-lg transition {{ request()->is('aac/child*') ? 'bg-[#D5E9F7] text-[#1B6B93] font-semibold' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
+                            <span>AAC Child Mode</span>
+                        </a>
+                        <a href="{{ url('/aac/customize') }}"
+                           class="flex items-center justify-between px-3 py-2.5 rounded-lg transition {{ request()->is('aac/customize*') ? 'bg-[#D5E9F7] text-[#1B6B93] font-semibold' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
+                            <span>Customize AAC</span>
                         </a>
                         <a href="{{ url('/reports') }}"
                            class="flex items-center justify-between px-3 py-2.5 rounded-lg transition {{ request()->is('reports*') ? 'bg-[#D5E9F7] text-[#1B6B93] font-semibold' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
@@ -194,4 +198,4 @@
 
 @stack('scripts')
 </body>
-</html> 
+</html>
