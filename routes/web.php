@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChildController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReportController;
 
@@ -16,23 +20,27 @@ Route::get('/', function () {
 |--------------------------------------------------------------------------
 | Module 1: User Auth & Child Profile (Nur Arissa - UC001-UC005)
 |--------------------------------------------------------------------------
-| Routes to add: /login, /register, /logout, /dashboard, /children, /users
 */
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
+    Route::post('/register', [AuthController::class, 'register']);
 
-/*
-|--------------------------------------------------------------------------
-| Module 2: M-CHAT-R Screening (Ling Yu An - UC006-UC007)
-|--------------------------------------------------------------------------
-| Routes to add: /screening (4 pages x 5 questions), /screening/result
-*/
+    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+});
 
-/*
-|--------------------------------------------------------------------------
-| Module 3: Notifications & Emergency Alerts (Ling Yu An - UC008-UC009)
-|--------------------------------------------------------------------------
-| Routes to add: /notifications, /alerts, /emergency-sos
-*/
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    // Child Profile Management (UC004 & UC005)
+    Route::get('/children', [ChildController::class, 'index'])->name('children.index');
+    Route::get('/children/create', [ChildController::class, 'create'])->name('children.create');
+    Route::post('/children', [ChildController::class, 'store'])->name('children.store');
+    Route::get('/children/{child}/edit', [ChildController::class, 'edit'])->name('children.edit');
+    Route::put('/children/{child}', [ChildController::class, 'update'])->name('children.update');
+    Route::patch('/children/{child}/deactivate', [ChildController::class, 'deactivate'])->name('children.deactivate');
+    Route::patch('/children/{child}/activate', [ChildController::class, 'activate'])->name('children.activate');
 /*
 |--------------------------------------------------------------------------
 | Module 4: Reporting & Analytics (Muhammad Fairuz - UC010)
@@ -48,9 +56,7 @@ Route::post('/reports/progress', [ReportController::class, 'storeProgress'])->na
 Route::put('/reports/progress/{progress}', [ReportController::class, 'updateProgress'])->name('reports.progress.update');
 Route::delete('/reports/progress/{progress}', [ReportController::class, 'destroyProgress'])->name('reports.progress.destroy');
 
-/*
-|--------------------------------------------------------------------------
-| Module 5: AAC Child Mode (Adam Asyraf - UC011-UC012)
-|--------------------------------------------------------------------------
-| Routes to add: /aac/child, /aac/customize
-*/
+    // NGO Administrator User Account Management
+    Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+    Route::patch('/users/{user}/toggle-status', [UserManagementController::class, 'toggleStatus'])->name('users.toggleStatus');
+});
