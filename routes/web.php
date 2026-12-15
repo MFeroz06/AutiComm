@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ScreeningController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\EmergencyAlertController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,6 +27,11 @@ Route::get('/', function () {
 |--------------------------------------------------------------------------
 | Routes to add: /screening (4 pages x 5 questions), /screening/result
 */
+Route::get('/screening', [ScreeningController::class, 'index'])->name('screening.index');
+Route::post('/screening/start', [ScreeningController::class, 'start'])->name('screening.start');
+Route::get('/screening/{screeningID}/page/{page}', [ScreeningController::class, 'showPage'])->name('screening.page');
+Route::post('/screening/{screeningID}/page/{page}', [ScreeningController::class, 'storePage'])->name('screening.storePage');
+Route::get('/screening/result/{screeningID}', [ScreeningController::class, 'result'])->name('screening.result');
 
 /*
 |--------------------------------------------------------------------------
@@ -31,6 +39,12 @@ Route::get('/', function () {
 |--------------------------------------------------------------------------
 | Routes to add: /notifications, /alerts, /emergency-sos
 */
+Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+Route::post('/notifications/{notificationID}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
+
+Route::get('/alerts', [EmergencyAlertController::class, 'index'])->name('alerts.index');
+Route::post('/emergency-sos', [EmergencyAlertController::class, 'triggerSos'])->name('emergency.sos');
 
 /*
 |--------------------------------------------------------------------------
