@@ -1,12 +1,3 @@
-<<<<<<< HEAD
-﻿@extends('layouts.app')
-
-@section('content')
-<div class="container">
-    {{-- Write your module HTML here --}}
-</div>
-@endsection
-=======
 @extends('layouts.app')
 
 @section('title', 'Emergency Alerts — AutiComm')
@@ -70,4 +61,3 @@
     </div>
 </div>
 @endsection
->>>>>>> yuan

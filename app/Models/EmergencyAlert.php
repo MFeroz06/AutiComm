@@ -3,27 +3,50 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 class EmergencyAlert extends Model
 {
-    protected $table = 'emergency_alerts';
-    protected $primaryKey = 'alertID';
-    protected $fillable = ['childID', 'alertDateTime'];
+    protected $fillable = [
+        'child_id',
+        'parent_id',
+        'alert_datetime',
+    ];
 
-    public function child()
+    protected $casts = [
+        'alert_datetime' => 'datetime',
+    ];
+
+    public function getAlertIDAttribute() { return $this->attributes['id'] ?? null; }
+    public function getChildIDAttribute() { return $this->attributes['child_id'] ?? null; }
+    public function getParentIDAttribute() { return $this->attributes['parent_id'] ?? null; }
+    public function getAlertDateTimeAttribute()
     {
-        return $this->belongsTo(Child::class, 'childID', 'childID');
+        return !empty($this->attributes['alert_datetime'])
+            ? Carbon::parse($this->attributes['alert_datetime'])
+            : null;
     }
 
-    // GET /emergency-sos -> Quick Emergency SOS Screen (linked from sidebar)
-    public function sosPage()
+    public function child(): BelongsTo
     {
-        $alerts = EmergencyAlert::orderByDesc('alertDateTime')->take(5)->get();
-        return view('alerts.sos', compact('alerts'));
+        return $this->belongsTo(Child::class, 'child_id');
     }
-    
-    public function notification()
+
+    public function parent(): BelongsTo
     {
-        return $this->hasOne(Notification::class, 'alertID', 'alertID');
+        return $this->belongsTo(ParentGuardian::class, 'parent_id', 'user_id');
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'alert_id');
+    }
+
+    public function notification(): HasOne
+    {
+        return $this->hasOne(Notification::class, 'alert_id');
     }
 }

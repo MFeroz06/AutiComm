@@ -2,29 +2,43 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Child;
 use App\Models\EmergencyAlert;
 use App\Models\Notification;
+use App\Models\ParentGuardian;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class EmergencyAlertController extends Controller
 {
     private function getParentId(): int
     {
-        if (Auth::check() && class_exists(\App\Models\ParentGuardian::class)) {
-            $parent = \App\Models\ParentGuardian::where('userID', Auth::id())->first();
+        if (Auth::check()) {
+            $parent = ParentGuardian::where('user_id', Auth::id())->first();
             if ($parent) {
-                return $parent->parentID;
+                return (int) $parent->user_id;
             }
         }
-        return 1;
+
+        return (int) (ParentGuardian::value('user_id') ?? 1);
     }
 
     // GET /alerts -> Emergency Alerts History & SOS Trigger Simulator
     public function index()
     {
-        $alerts = EmergencyAlert::orderByDesc('alertDateTime')->get();
+        $alerts = EmergencyAlert::orderByDesc('alert_datetime')->get();
         return view('alerts.index', compact('alerts'));
+    }
+
+    // GET /emergency-sos -> Quick Emergency SOS Screen
+    public function sosPage()
+    {
+        if (view()->exists('alerts.sos')) {
+            $alerts = EmergencyAlert::orderByDesc('alert_datetime')->take(5)->get();
+            return view('alerts.sos', compact('alerts'));
+        }
+
+        return redirect()->route('alerts.index');
     }
 
     // POST /emergency-sos -> Trigger Emergency SOS from Child AAC Mode or Alert Page
@@ -32,35 +46,35 @@ class EmergencyAlertController extends Controller
     {
         $childID = (int) $request->input('childID', 1);
         $parentID = $this->getParentId();
-        $childName = 'Your child';
 
-        if (class_exists(\App\Models\Child::class)) {
-            $child = \App\Models\Child::find($childID);
-            if ($child) {
-                $parentID = $child->parentID ?? $parentID;
-                $childName = $child->fullName ?? $childName;
-            }
+        $child = Child::find($childID)
+            ?? Child::where('parent_id', $parentID)->first()
+            ?? Child::first();
+
+        if (!$child) {
+            return back()->with('error', 'No registered child profile found to trigger an emergency alert.');
         }
 
         $alert = EmergencyAlert::create([
-            'childID' => $childID,
-            'alertDateTime' => now(),
+            'child_id' => $child->id,
+            'parent_id' => $child->parent_id,
+            'alert_datetime' => now(),
         ]);
 
         Notification::create([
-            'parentID' => $parentID,
-            'alertID' => $alert->alertID,
-            'screeningID' => null,
-            'message' => "🚨 EMERGENCY SOS ALERT: {$childName} pressed the Emergency SOS button at " . now()->format('d M Y, h:i A') . "!",
-            'createdDateTime' => now(),
-            'deliveryStatus' => 'Sent',
-            'isRead' => false,
+            'parent_id' => $child->parent_id,
+            'alert_id' => $alert->id,
+            'screening_id' => null,
+            'message' => "🚨 EMERGENCY SOS ALERT: {$child->full_name} pressed the Emergency SOS button at " . now()->format('d M Y, h:i A') . "!",
+            'created_datetime' => now(),
+            'delivery_status' => 'Delivered',
+            'is_read' => false,
         ]);
 
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => 'ok',
-                'alertID' => $alert->alertID,
+                'alertID' => $alert->id,
                 'message' => 'Emergency SOS alert sent to parent/guardian.',
             ]);
         }

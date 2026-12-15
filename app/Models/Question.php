@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-<<<<<<< HEAD
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Question extends Model
@@ -15,20 +14,14 @@ class Question extends Model
         'page_number',
     ];
 
+    public function getQuestionIDAttribute() { return $this->attributes['id'] ?? null; }
+    public function getQuestionNumberAttribute() { return $this->attributes['question_number'] ?? null; }
+    public function getQuestionTextAttribute() { return $this->attributes['question_text'] ?? null; }
+    public function getRiskAnswerAttribute() { return $this->attributes['risk_answer'] ?? null; }
+    public function getPageNumberAttribute() { return $this->attributes['page_number'] ?? null; }
+
     public function responses(): HasMany
     {
         return $this->hasMany(ScreeningResponse::class, 'question_id');
-=======
-
-class Question extends Model
-{
-    protected $table = 'questions';
-    protected $primaryKey = 'questionID';
-    protected $fillable = ['questionNumber', 'questionText', 'riskAnswer', 'pageNumber'];
-
-    public function responses()
-    {
-        return $this->hasMany(ScreeningResponse::class, 'questionID', 'questionID');
->>>>>>> yuan
     }
 }

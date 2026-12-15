@@ -1,12 +1,3 @@
-<<<<<<< HEAD
-﻿@extends('layouts.app')
-
-@section('content')
-<div class="container">
-    {{-- Write your module HTML here --}}
-</div>
-@endsection
-=======
 @extends('layouts.app')
 
 @section('title', 'M-CHAT-R Screening — AutiComm')
@@ -21,7 +12,6 @@
         </a>
     @endif
 @endsection
-
 
 @section('content')
 <div class="max-w-5xl mx-auto space-y-6">
@@ -135,4 +125,3 @@
     </div>
 </div>
 @endsection
->>>>>>> yuan

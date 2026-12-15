@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-<<<<<<< HEAD
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class Notification extends Model
 {
@@ -23,6 +23,19 @@ class Notification extends Model
         'is_read' => 'boolean',
     ];
 
+    public function getNotificationIDAttribute() { return $this->attributes['id'] ?? null; }
+    public function getParentIDAttribute() { return $this->attributes['parent_id'] ?? null; }
+    public function getAlertIDAttribute() { return $this->attributes['alert_id'] ?? null; }
+    public function getScreeningIDAttribute() { return $this->attributes['screening_id'] ?? null; }
+    public function getCreatedDateTimeAttribute()
+    {
+        return !empty($this->attributes['created_datetime'])
+            ? Carbon::parse($this->attributes['created_datetime'])
+            : null;
+    }
+    public function getDeliveryStatusAttribute() { return $this->attributes['delivery_status'] ?? null; }
+    public function getIsReadAttribute() { return (bool) ($this->attributes['is_read'] ?? false); }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(ParentGuardian::class, 'parent_id', 'user_id');
@@ -36,35 +49,5 @@ class Notification extends Model
     public function emergencyAlert(): BelongsTo
     {
         return $this->belongsTo(EmergencyAlert::class, 'alert_id');
-=======
-
-class Notification extends Model
-{
-    protected $table = 'notifications';
-    protected $primaryKey = 'notificationID';
-    protected $fillable = [
-        'parentID',
-        'alertID',
-        'screeningID',
-        'message',
-        'createdDateTime',
-        'deliveryStatus',
-        'isRead',
-    ];
-
-    public function parentGuardian()
-    {
-        return $this->belongsTo(ParentGuardian::class, 'parentID', 'parentID');
-    }
-
-    public function emergencyAlert()
-    {
-        return $this->belongsTo(EmergencyAlert::class, 'alertID', 'alertID');
-    }
-
-    public function screening()
-    {
-        return $this->belongsTo(Screening::class, 'screeningID', 'screeningID');
->>>>>>> yuan
     }
 }

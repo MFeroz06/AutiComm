@@ -2,44 +2,49 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Child;
+use App\Models\Notification;
+use App\Models\ParentGuardian;
 use App\Models\Question;
 use App\Models\Screening;
 use App\Models\ScreeningResponse;
-use App\Models\Notification;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class ScreeningController extends Controller
 {
+    private function authorizeAdmin(): void
+    {
+        $user = Auth::user();
+        $role = strtolower($user->role ?? '');
+        abort_unless(
+            $user && (in_array($role, ['ngo admin', 'ngo administrator', 'admin']) || (method_exists($user, 'isAdmin') && $user->isAdmin())),
+            403,
+            'Unauthorized. NGO Admin access only.'
+        );
+    }
+
     private function getParentId(): int
     {
-        if (Auth::check() && class_exists(\App\Models\ParentGuardian::class)) {
-            $parent = \App\Models\ParentGuardian::where('userID', Auth::id())->first();
+        if (Auth::check()) {
+            $parent = ParentGuardian::where('user_id', Auth::id())->first();
             if ($parent) {
-                return $parent->parentID;
+                return (int) $parent->user_id;
             }
         }
-        return 1; // Fallback demo parentID when testing standalone
+
+        return (int) (ParentGuardian::value('user_id') ?? 1);
     }
 
     private function getChildrenList(int $parentID)
     {
-        if (class_exists(\App\Models\Child::class)) {
-            $children = \App\Models\Child::where('parentID', $parentID)->get();
-            if ($children->isNotEmpty()) {
-                return $children;
-            }
+        $children = Child::where('parent_id', $parentID)->where('is_active', true)->get();
+
+        if ($children->isEmpty()) {
+            $children = Child::where('is_active', true)->get();
         }
 
-        // Fallback demo child list when Module 1 Child table isn't seeded yet
-        return collect([
-            (object) [
-                'childID' => 1,
-                'parentID' => $parentID,
-                'fullName' => 'Aiden (Demo Child)',
-                'screeningStatus' => 'Not Screened',
-            ]
-        ]);
+        return $children;
     }
 
     // GET /screening -> Choose child & view screening history
@@ -47,8 +52,8 @@ class ScreeningController extends Controller
     {
         $parentID = $this->getParentId();
         $children = $this->getChildrenList($parentID);
-        $screenings = Screening::where('parentID', $parentID)
-            ->orderByDesc('screeningDateTime')
+        $screenings = Screening::where('parent_id', $parentID)
+            ->orderByDesc('screening_datetime')
             ->get();
 
         return view('screening.index', compact('children', 'screenings'));
@@ -64,29 +69,40 @@ class ScreeningController extends Controller
         $parentID = $this->getParentId();
         $childID = (int) $request->input('childID');
 
-        $screening = Screening::where('parentID', $parentID)
-            ->where('childID', $childID)
-            ->where('screeningStatus', 'Incomplete')
-            ->latest('screeningID')
+        $child = Child::find($childID)
+            ?? Child::where('parent_id', $parentID)->first()
+            ?? Child::first();
+
+        if (!$child) {
+            return redirect()->route('children.create')
+                ->with('error', 'Please register a child profile first before starting an M-CHAT-R screening.');
+        }
+
+        $childID = (int) $child->id;
+        $parentID = (int) $child->parent_id;
+
+        $screening = Screening::where('parent_id', $parentID)
+            ->where('child_id', $childID)
+            ->where('screening_status', 'Incomplete')
+            ->latest('id')
             ->first();
 
         if (!$screening) {
             $screening = Screening::create([
-                'parentID' => $parentID,
-                'childID' => $childID,
-                'screeningDateTime' => now(),
-                'screeningStatus' => 'Incomplete',
-                'totalScore' => 0,
-                'riskLevel' => null,
+                'parent_id' => $parentID,
+                'child_id' => $childID,
+                'screening_datetime' => now(),
+                'screening_status' => 'Incomplete',
+                'total_score' => 0,
+                'risk_level' => null,
             ]);
         }
 
-        // Jump to the first page that isn't fully answered yet
-        $answeredCount = ScreeningResponse::where('screeningID', $screening->screeningID)->count();
+        $answeredCount = ScreeningResponse::where('screening_id', $screening->id)->count();
         $nextPage = min(4, intdiv($answeredCount, 5) + 1);
 
         return redirect()->route('screening.page', [
-            'screeningID' => $screening->screeningID,
+            'screeningID' => $screening->id,
             'page' => $nextPage,
         ]);
     }
@@ -97,13 +113,13 @@ class ScreeningController extends Controller
         abort_if($page < 1 || $page > 4, 404);
 
         $screening = Screening::findOrFail($screeningID);
-        $questions = Question::where('pageNumber', $page)
-            ->orderBy('questionNumber')
+        $questions = Question::where('page_number', $page)
+            ->orderBy('question_number')
             ->get();
 
-        $existingAnswers = ScreeningResponse::where('screeningID', $screeningID)
-            ->whereIn('questionID', $questions->pluck('questionID'))
-            ->pluck('answer', 'questionID')
+        $existingAnswers = ScreeningResponse::where('screening_id', $screeningID)
+            ->whereIn('question_id', $questions->pluck('id'))
+            ->pluck('answer', 'question_id')
             ->toArray();
 
         return view('screening.page', compact('screening', 'page', 'questions', 'existingAnswers'));
@@ -115,44 +131,42 @@ class ScreeningController extends Controller
         abort_if($page < 1 || $page > 4, 404);
 
         $screening = Screening::findOrFail($screeningID);
-        $questions = Question::where('pageNumber', $page)
-            ->orderBy('questionNumber')
+        $questions = Question::where('page_number', $page)
+            ->orderBy('question_number')
             ->get();
 
         $rules = [];
         foreach ($questions as $q) {
-            $rules["answers.{$q->questionID}"] = 'required|in:Yes,No';
+            $rules["answers.{$q->id}"] = 'required|in:Yes,No';
         }
         $validated = $request->validate($rules, [
             'answers.*.required' => 'Please select Yes or No for every question on this page.',
         ]);
 
         foreach ($questions as $q) {
-            $answer = $validated['answers'][$q->questionID];
-            $itemScore = ($answer === $q->riskAnswer) ? 1 : 0;
+            $answer = $validated['answers'][$q->id];
+            $itemScore = ($answer === $q->risk_answer) ? 1 : 0;
 
             ScreeningResponse::updateOrCreate(
                 [
-                    'screeningID' => $screening->screeningID,
-                    'questionID' => $q->questionID,
+                    'screening_id' => $screening->id,
+                    'question_id' => $q->id,
                 ],
                 [
                     'answer' => $answer,
-                    'itemScore' => $itemScore,
+                    'item_score' => $itemScore,
                 ]
             );
         }
 
-        // If not on the final page (Page 4), go to next page
         if ($page < 4) {
             return redirect()->route('screening.page', [
-                'screeningID' => $screening->screeningID,
+                'screeningID' => $screening->id,
                 'page' => $page + 1,
             ]);
         }
 
-        // Page 4 submitted: calculate final M-CHAT-R total score & risk tier
-        $totalScore = ScreeningResponse::where('screeningID', $screening->screeningID)->sum('itemScore');
+        $totalScore = ScreeningResponse::where('screening_id', $screening->id)->sum('item_score');
 
         if ($totalScore <= 2) {
             $riskLevel = 'Low Risk';
@@ -163,32 +177,28 @@ class ScreeningController extends Controller
         }
 
         $screening->update([
-            'screeningStatus' => 'Completed',
-            'totalScore' => $totalScore,
-            'riskLevel' => $riskLevel,
-            'screeningDateTime' => now(),
+            'screening_status' => 'Completed',
+            'total_score' => $totalScore,
+            'risk_level' => $riskLevel,
+            'screening_datetime' => now(),
         ]);
 
-        // Update Module 1 Child status if available
-        if (class_exists(\App\Models\Child::class)) {
-            $child = \App\Models\Child::find($screening->childID);
-            if ($child && isset($child->screeningStatus)) {
-                $child->update(['screeningStatus' => "Screened ({$riskLevel})"]);
-            }
+        $child = Child::find($screening->child_id);
+        if ($child) {
+            $child->update(['screening_status' => $riskLevel]);
         }
 
-        // Automatically create Module 3 Notification for the parent
         Notification::create([
-            'parentID' => $screening->parentID,
-            'alertID' => null,
-            'screeningID' => $screening->screeningID,
+            'parent_id' => $screening->parent_id,
+            'alert_id' => null,
+            'screening_id' => $screening->id,
             'message' => "M-CHAT-R Screening Completed: Score {$totalScore}/20 ({$riskLevel}). Tap to view results and recommendations.",
-            'createdDateTime' => now(),
-            'deliveryStatus' => 'Sent',
-            'isRead' => false,
+            'created_datetime' => now(),
+            'delivery_status' => 'Delivered',
+            'is_read' => false,
         ]);
 
-        return redirect()->route('screening.result', ['screeningID' => $screening->screeningID]);
+        return redirect()->route('screening.result', ['screeningID' => $screening->id]);
     }
 
     // GET /screening/result/{screeningID} -> Display score, risk badge, and recommendations
@@ -203,8 +213,8 @@ class ScreeningController extends Controller
     {
         $this->authorizeAdmin();
 
-        $questions = Question::orderBy('pageNumber')
-            ->orderBy('questionNumber')
+        $questions = Question::orderBy('page_number')
+            ->orderBy('question_number')
             ->get();
 
         return view('screening.questions', compact('questions'));
@@ -222,7 +232,12 @@ class ScreeningController extends Controller
             'riskAnswer'     => 'required|in:Yes,No',
         ]);
 
-        Question::create($validated);
+        Question::create([
+            'question_number' => $validated['questionNumber'],
+            'page_number'     => $validated['pageNumber'],
+            'question_text'   => $validated['questionText'],
+            'risk_answer'     => $validated['riskAnswer'],
+        ]);
 
         return redirect()->route('screening.questions.index')
             ->with('success', 'New M-CHAT-R question added successfully.');
@@ -242,10 +257,15 @@ class ScreeningController extends Controller
             'riskAnswer'     => 'required|in:Yes,No',
         ]);
 
-        $question->update($validated);
+        $question->update([
+            'question_number' => $validated['questionNumber'],
+            'page_number'     => $validated['pageNumber'],
+            'question_text'   => $validated['questionText'],
+            'risk_answer'     => $validated['riskAnswer'],
+        ]);
 
         return redirect()->route('screening.questions.index')
-            ->with('success', "Question #{$question->questionNumber} updated successfully.");
+            ->with('success', "Question #{$question->question_number} updated successfully.");
     }
 
     // DELETE: DELETE /screening/questions/{questionID} -> Delete a question
@@ -259,5 +279,4 @@ class ScreeningController extends Controller
         return redirect()->route('screening.questions.index')
             ->with('success', 'Question deleted from the question bank.');
     }
-
 }

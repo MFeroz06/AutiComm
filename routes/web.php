@@ -5,12 +5,12 @@ use App\Http\Controllers\AacButtonController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChildController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmergencyAlertController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ScreeningController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ScreeningController;
-use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\EmergencyAlertController;
 
 /*
 |--------------------------------------------------------------------------
@@ -41,38 +41,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-/*
-|--------------------------------------------------------------------------
-| Module 2: M-CHAT-R Screening (Ling Yu An - UC006-UC007)
-|--------------------------------------------------------------------------
-| Routes to add: /screening (4 pages x 5 questions), /screening/result
-*/
-Route::get('/screening', [ScreeningController::class, 'index'])->name('screening.index');
-Route::post('/screening/start', [ScreeningController::class, 'start'])->name('screening.start');
-Route::get('/screening/{screeningID}/page/{page}', [ScreeningController::class, 'showPage'])->name('screening.page');
-Route::post('/screening/{screeningID}/page/{page}', [ScreeningController::class, 'storePage'])->name('screening.storePage');
-Route::get('/screening/result/{screeningID}', [ScreeningController::class, 'result'])->name('screening.result');
-
-// Admin-Only M-CHAT-R Question Bank CRUD
-Route::get('/screening/questions', [ScreeningController::class, 'manageQuestions'])->name('screening.questions.index');
-Route::post('/screening/questions', [ScreeningController::class, 'storeQuestion'])->name('screening.questions.store');
-Route::put('/screening/questions/{questionID}', [ScreeningController::class, 'updateQuestion'])->name('screening.questions.update');
-Route::delete('/screening/questions/{questionID}', [ScreeningController::class, 'destroyQuestion'])->name('screening.questions.destroy');
-
-
-/*
-|--------------------------------------------------------------------------
-| Module 3: Notifications & Emergency Alerts (Ling Yu An - UC008-UC009)
-|--------------------------------------------------------------------------
-| Routes to add: /notifications, /alerts, /emergency-sos
-*/
-Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-Route::post('/notifications/{notificationID}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
-Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
-
-Route::get('/alerts', [EmergencyAlertController::class, 'index'])->name('alerts.index');
-Route::get('/emergency-sos', [EmergencyAlertController::class, 'sosPage'])->name('emergency.sosPage');
-Route::post('/emergency-sos', [EmergencyAlertController::class, 'triggerSos'])->name('emergency.sos');
 
     // Child Profile Management (UC004 & UC005)
     Route::get('/children', [ChildController::class, 'index'])->name('children.index');
@@ -82,6 +50,36 @@ Route::post('/emergency-sos', [EmergencyAlertController::class, 'triggerSos'])->
     Route::put('/children/{child}', [ChildController::class, 'update'])->name('children.update');
     Route::patch('/children/{child}/deactivate', [ChildController::class, 'deactivate'])->name('children.deactivate');
     Route::patch('/children/{child}/activate', [ChildController::class, 'activate'])->name('children.activate');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Module 2: M-CHAT-R Screening (Ling Yu An - UC006-UC007)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/screening', [ScreeningController::class, 'index'])->name('screening.index');
+    Route::post('/screening/start', [ScreeningController::class, 'start'])->name('screening.start');
+    Route::get('/screening/{screeningID}/page/{page}', [ScreeningController::class, 'showPage'])->name('screening.page');
+    Route::post('/screening/{screeningID}/page/{page}', [ScreeningController::class, 'storePage'])->name('screening.storePage');
+    Route::get('/screening/result/{screeningID}', [ScreeningController::class, 'result'])->name('screening.result');
+
+    // Admin-Only M-CHAT-R Question Bank CRUD
+    Route::get('/screening/questions', [ScreeningController::class, 'manageQuestions'])->name('screening.questions.index');
+    Route::post('/screening/questions', [ScreeningController::class, 'storeQuestion'])->name('screening.questions.store');
+    Route::put('/screening/questions/{questionID}', [ScreeningController::class, 'updateQuestion'])->name('screening.questions.update');
+    Route::delete('/screening/questions/{questionID}', [ScreeningController::class, 'destroyQuestion'])->name('screening.questions.destroy');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Module 3: Notifications & Emergency Alerts (Ling Yu An - UC008-UC009)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notificationID}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
+
+    Route::get('/alerts', [EmergencyAlertController::class, 'index'])->name('alerts.index');
+    Route::get('/emergency-sos', [EmergencyAlertController::class, 'sosPage'])->name('emergency.sosPage');
+    Route::post('/emergency-sos', [EmergencyAlertController::class, 'triggerSos'])->name('emergency.sos');
 
     /*
     |--------------------------------------------------------------------------

@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-<<<<<<< HEAD
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Screening extends Model
 {
@@ -22,6 +22,19 @@ class Screening extends Model
     protected $casts = [
         'screening_datetime' => 'datetime',
     ];
+
+    public function getScreeningIDAttribute() { return $this->attributes['id'] ?? null; }
+    public function getParentIDAttribute() { return $this->attributes['parent_id'] ?? null; }
+    public function getChildIDAttribute() { return $this->attributes['child_id'] ?? null; }
+    public function getScreeningDateTimeAttribute()
+    {
+        return !empty($this->attributes['screening_datetime'])
+            ? Carbon::parse($this->attributes['screening_datetime'])
+            : null;
+    }
+    public function getScreeningStatusAttribute() { return $this->attributes['screening_status'] ?? null; }
+    public function getTotalScoreAttribute() { return $this->attributes['total_score'] ?? null; }
+    public function getRiskLevelAttribute() { return $this->attributes['risk_level'] ?? null; }
 
     public function child(): BelongsTo
     {
@@ -41,39 +54,5 @@ class Screening extends Model
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class, 'screening_id');
-=======
-
-class Screening extends Model
-{
-    protected $table = 'screenings';
-    protected $primaryKey = 'screeningID';
-    protected $fillable = [
-        'parentID',
-        'childID',
-        'screeningDateTime',
-        'screeningStatus',
-        'totalScore',
-        'riskLevel',
-    ];
-
-    public function parentGuardian()
-    {
-        return $this->belongsTo(ParentGuardian::class, 'parentID', 'parentID');
-    }
-
-    public function child()
-    {
-        return $this->belongsTo(Child::class, 'childID', 'childID');
-    }
-
-    public function responses()
-    {
-        return $this->hasMany(ScreeningResponse::class, 'screeningID', 'screeningID');
-    }
-
-    public function notifications()
-    {
-        return $this->hasMany(Notification::class, 'screeningID', 'screeningID');
->>>>>>> yuan
     }
 }

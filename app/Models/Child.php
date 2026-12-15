@@ -34,6 +34,10 @@ class Child extends Model
         'is_active' => 'boolean',
     ];
 
+    public function getChildIDAttribute() { return $this->attributes['id'] ?? null; }
+    public function getFullNameAttribute() { return $this->attributes['full_name'] ?? null; }
+    public function getScreeningStatusAttribute() { return $this->attributes['screening_status'] ?? null; }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(ParentGuardian::class, 'parent_id', 'user_id');
