@@ -118,7 +118,7 @@
                     <form method="POST" action="{{ url('/logout') }}">
                         @csrf
                         <button type="submit" title="Logout" class="text-slate-400 hover:text-red-600 text-xs font-semibold px-1.5 py-1">
-                            Exit
+                            Logout
                         </button>
                     </form>
                 </div>
