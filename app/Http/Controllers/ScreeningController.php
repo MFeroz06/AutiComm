@@ -197,4 +197,67 @@ class ScreeningController extends Controller
         $screening = Screening::with(['responses.question'])->findOrFail($screeningID);
         return view('screening.result', compact('screening'));
     }
+
+    // READ: GET /screening/questions -> Admin Question Bank UI
+    public function manageQuestions()
+    {
+        $this->authorizeAdmin();
+
+        $questions = Question::orderBy('pageNumber')
+            ->orderBy('questionNumber')
+            ->get();
+
+        return view('screening.questions', compact('questions'));
+    }
+
+    // CREATE: POST /screening/questions -> Add a new question
+    public function storeQuestion(Request $request)
+    {
+        $this->authorizeAdmin();
+
+        $validated = $request->validate([
+            'questionNumber' => 'required|integer|min:1',
+            'pageNumber'     => 'required|integer|min:1|max:4',
+            'questionText'   => 'required|string|max:1000',
+            'riskAnswer'     => 'required|in:Yes,No',
+        ]);
+
+        Question::create($validated);
+
+        return redirect()->route('screening.questions.index')
+            ->with('success', 'New M-CHAT-R question added successfully.');
+    }
+
+    // UPDATE: PUT /screening/questions/{questionID} -> Edit existing question
+    public function updateQuestion(Request $request, int $questionID)
+    {
+        $this->authorizeAdmin();
+
+        $question = Question::findOrFail($questionID);
+
+        $validated = $request->validate([
+            'questionNumber' => 'required|integer|min:1',
+            'pageNumber'     => 'required|integer|min:1|max:4',
+            'questionText'   => 'required|string|max:1000',
+            'riskAnswer'     => 'required|in:Yes,No',
+        ]);
+
+        $question->update($validated);
+
+        return redirect()->route('screening.questions.index')
+            ->with('success', "Question #{$question->questionNumber} updated successfully.");
+    }
+
+    // DELETE: DELETE /screening/questions/{questionID} -> Delete a question
+    public function destroyQuestion(int $questionID)
+    {
+        $this->authorizeAdmin();
+
+        $question = Question::findOrFail($questionID);
+        $question->delete();
+
+        return redirect()->route('screening.questions.index')
+            ->with('success', 'Question deleted from the question bank.');
+    }
+
 }

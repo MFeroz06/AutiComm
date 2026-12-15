@@ -15,6 +15,13 @@ class EmergencyAlert extends Model
         return $this->belongsTo(Child::class, 'childID', 'childID');
     }
 
+    // GET /emergency-sos -> Quick Emergency SOS Screen (linked from sidebar)
+    public function sosPage()
+    {
+        $alerts = EmergencyAlert::orderByDesc('alertDateTime')->take(5)->get();
+        return view('alerts.sos', compact('alerts'));
+    }
+    
     public function notification()
     {
         return $this->hasOne(Notification::class, 'alertID', 'alertID');

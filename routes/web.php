@@ -33,6 +33,13 @@ Route::get('/screening/{screeningID}/page/{page}', [ScreeningController::class, 
 Route::post('/screening/{screeningID}/page/{page}', [ScreeningController::class, 'storePage'])->name('screening.storePage');
 Route::get('/screening/result/{screeningID}', [ScreeningController::class, 'result'])->name('screening.result');
 
+// Admin-Only M-CHAT-R Question Bank CRUD
+Route::get('/screening/questions', [ScreeningController::class, 'manageQuestions'])->name('screening.questions.index');
+Route::post('/screening/questions', [ScreeningController::class, 'storeQuestion'])->name('screening.questions.store');
+Route::put('/screening/questions/{questionID}', [ScreeningController::class, 'updateQuestion'])->name('screening.questions.update');
+Route::delete('/screening/questions/{questionID}', [ScreeningController::class, 'destroyQuestion'])->name('screening.questions.destroy');
+
+
 /*
 |--------------------------------------------------------------------------
 | Module 3: Notifications & Emergency Alerts (Ling Yu An - UC008-UC009)
@@ -44,6 +51,7 @@ Route::post('/notifications/{notificationID}/read', [NotificationController::cla
 Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
 
 Route::get('/alerts', [EmergencyAlertController::class, 'index'])->name('alerts.index');
+Route::get('/emergency-sos', [EmergencyAlertController::class, 'sosPage'])->name('emergency.sosPage');
 Route::post('/emergency-sos', [EmergencyAlertController::class, 'triggerSos'])->name('emergency.sos');
 
 /*
