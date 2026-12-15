@@ -3,33 +3,27 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EmergencyAlert extends Model
 {
-    protected $fillable = [
-        'child_id',
-        'parent_id',
-        'alert_datetime',
-    ];
+    protected $table = 'emergency_alerts';
+    protected $primaryKey = 'alertID';
+    protected $fillable = ['childID', 'alertDateTime'];
 
-    protected $casts = [
-        'alert_datetime' => 'datetime',
-    ];
-
-    public function child(): BelongsTo
+    public function child()
     {
-        return $this->belongsTo(Child::class, 'child_id');
+        return $this->belongsTo(Child::class, 'childID', 'childID');
     }
 
-    public function parent(): BelongsTo
+    // GET /emergency-sos -> Quick Emergency SOS Screen (linked from sidebar)
+    public function sosPage()
     {
-        return $this->belongsTo(ParentGuardian::class, 'parent_id', 'user_id');
+        $alerts = EmergencyAlert::orderByDesc('alertDateTime')->take(5)->get();
+        return view('alerts.sos', compact('alerts'));
     }
-
-    public function notifications(): HasMany
+    
+    public function notification()
     {
-        return $this->hasMany(Notification::class, 'alert_id');
+        return $this->hasOne(Notification::class, 'alertID', 'alertID');
     }
 }
