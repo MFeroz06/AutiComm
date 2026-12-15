@@ -34,7 +34,6 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
 
-<<<<<<< HEAD
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
 });
@@ -42,7 +41,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-=======
 /*
 |--------------------------------------------------------------------------
 | Module 2: M-CHAT-R Screening (Ling Yu An - UC006-UC007)
@@ -75,7 +73,6 @@ Route::post('/notifications/read-all', [NotificationController::class, 'markAllA
 Route::get('/alerts', [EmergencyAlertController::class, 'index'])->name('alerts.index');
 Route::get('/emergency-sos', [EmergencyAlertController::class, 'sosPage'])->name('emergency.sosPage');
 Route::post('/emergency-sos', [EmergencyAlertController::class, 'triggerSos'])->name('emergency.sos');
->>>>>>> yuan
 
     // Child Profile Management (UC004 & UC005)
     Route::get('/children', [ChildController::class, 'index'])->name('children.index');
