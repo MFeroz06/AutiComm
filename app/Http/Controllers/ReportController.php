@@ -16,10 +16,7 @@ class ReportController extends Controller
 {
     private function resolveCurrentUser(): ?User
     {
-        // Temporary test fallback until Module 1 auth middleware is merged
-        return Auth::check()
-            ? Auth::user()
-            : User::where('email', 'parent@auticomm.test')->first();
+        return Auth::user();
     }
 
     private function authorizeChildAccess(Child $child): void
