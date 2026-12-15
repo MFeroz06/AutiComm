@@ -5,6 +5,7 @@ use App\Http\Controllers\ChildController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -40,6 +41,20 @@ Route::middleware('auth')->group(function () {
     Route::put('/children/{child}', [ChildController::class, 'update'])->name('children.update');
     Route::patch('/children/{child}/deactivate', [ChildController::class, 'deactivate'])->name('children.deactivate');
     Route::patch('/children/{child}/activate', [ChildController::class, 'activate'])->name('children.activate');
+/*
+|--------------------------------------------------------------------------
+| Module 4: Reporting & Analytics (Muhammad Fairuz - UC010)
+|--------------------------------------------------------------------------
+| Routes to add: /reports, /reports/screenings, /reports/{child}/pdf
+*/
+Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+Route::get('/reports/screenings', [ReportController::class, 'screenings'])->name('reports.screenings');
+Route::get('/reports/{child}/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
+
+// ChildProgress (Developmental Milestones) CRUD
+Route::post('/reports/progress', [ReportController::class, 'storeProgress'])->name('reports.progress.store');
+Route::put('/reports/progress/{progress}', [ReportController::class, 'updateProgress'])->name('reports.progress.update');
+Route::delete('/reports/progress/{progress}', [ReportController::class, 'destroyProgress'])->name('reports.progress.destroy');
 
     // NGO Administrator User Account Management
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
