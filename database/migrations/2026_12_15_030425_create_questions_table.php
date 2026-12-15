@@ -12,10 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('questions', function (Blueprint $table) {
-            $table->id();
+            $table->id('questionID');
+            $table->unsignedTinyInteger('questionNumber')->unique();
+            $table->text('questionText');
+            $table->enum('riskAnswer', ['Yes', 'No']);
+            $table->unsignedTinyInteger('pageNumber');
             $table->timestamps();
-        });
-    }
+    });
+}
 
     /**
      * Reverse the migrations.

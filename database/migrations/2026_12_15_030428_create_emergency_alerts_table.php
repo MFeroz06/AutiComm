@@ -12,10 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('emergency_alerts', function (Blueprint $table) {
-            $table->id();
+            $table->id('alertID');
+            $table->unsignedBigInteger('childID'); // Connects to Module 1 children
+            $table->dateTime('alertDateTime');
             $table->timestamps();
-        });
-    }
+    });
+}
 
     /**
      * Reverse the migrations.

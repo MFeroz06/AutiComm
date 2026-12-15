@@ -12,10 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('screening_responses', function (Blueprint $table) {
-            $table->id();
+            $table->id('responseID');
+            $table->foreignId('screeningID')->constrained('screenings', 'screeningID')->cascadeOnDelete();
+            $table->foreignId('questionID')->constrained('questions', 'questionID')->cascadeOnDelete();
+            $table->enum('answer', ['Yes', 'No']);
+            $table->unsignedTinyInteger('itemScore')->default(0);
             $table->timestamps();
-        });
-    }
+    });
+}
 
     /**
      * Reverse the migrations.

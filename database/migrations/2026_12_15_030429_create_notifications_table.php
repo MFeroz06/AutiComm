@@ -12,10 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('notifications', function (Blueprint $table) {
-            $table->id();
+            $table->id('notificationID');
+            $table->unsignedBigInteger('parentID'); // Connects to Module 1 parents_guardians
+            $table->foreignId('alertID')->nullable()->constrained('emergency_alerts', 'alertID')->nullOnDelete();
+            $table->foreignId('screeningID')->nullable()->constrained('screenings', 'screeningID')->nullOnDelete();
+            $table->text('message');
+            $table->dateTime('createdDateTime');
+            $table->enum('deliveryStatus', ['Pending', 'Sent', 'Failed'])->default('Sent');
+            $table->boolean('isRead')->default(false);
             $table->timestamps();
-        });
-    }
+    });
+}
 
     /**
      * Reverse the migrations.

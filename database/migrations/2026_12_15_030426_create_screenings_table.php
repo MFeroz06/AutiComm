@@ -12,10 +12,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('screenings', function (Blueprint $table) {
-            $table->id();
+            $table->id('screeningID');
+            $table->unsignedBigInteger('parentID'); // Connects to Module 1 parents_guardians
+            $table->unsignedBigInteger('childID');  // Connects to Module 1 children
+            $table->dateTime('screeningDateTime');
+            $table->enum('screeningStatus', ['Incomplete', 'Completed'])->default('Incomplete');
+            $table->unsignedTinyInteger('totalScore')->default(0);
+            $table->enum('riskLevel', ['Low Risk', 'Medium Risk', 'High Risk'])->nullable();
             $table->timestamps();
-        });
-    }
+    });
+}
 
     /**
      * Reverse the migrations.
