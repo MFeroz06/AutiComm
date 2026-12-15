@@ -22,6 +22,16 @@ class ReportController extends Controller
             : User::where('email', 'parent@auticomm.test')->first();
     }
 
+    private function authorizeChildAccess(Child $child): void
+    {
+        $currentUser = $this->resolveCurrentUser();
+        $isAdmin = $currentUser?->role === 'NGO Administrator';
+
+        if (! $isAdmin && $child->parent_id !== $currentUser?->id) {
+            abort(403, 'Unauthorized access to child record.');
+        }
+    }
+
     public function index(Request $request)
     {
         $currentUser = $this->resolveCurrentUser();
@@ -69,10 +79,11 @@ class ReportController extends Controller
             $progressRecords = ChildProgress::where('child_id', $selectedChild->id)
                 ->when($range !== 'all', fn ($q) => $q->whereBetween('record_date', [$startDate, $endDate]))
                 ->orderByDesc('record_date')
+                ->orderByDesc('id')
                 ->get();
 
             $latestProgress = $progressRecords->first()
-                ?? ChildProgress::where('child_id', $selectedChild->id)->orderByDesc('record_date')->first();
+                ?? ChildProgress::where('child_id', $selectedChild->id)->orderByDesc('record_date')->orderByDesc('id')->first();
 
             $communicationLogs = CommunicationLog::where('child_id', $selectedChild->id)
                 ->when($range !== 'all', fn ($q) => $q->whereBetween('log_date', [$startDate, $endDate]))
@@ -166,6 +177,10 @@ class ReportController extends Controller
                     'date' => $dt->format('d M Y'),
                     'code' => 'PRG-' . $dt->format('Y') . '-' . str_pad((string) $prg->id, 3, '0', STR_PAD_LEFT),
                     'type' => 'progress',
+                    'progress_id' => $prg->id,
+                    'raw_date' => $dt->format('Y-m-d'),
+                    'raw_percentage' => (float) $prg->progress_percentage,
+                    'raw_trend' => $prg->progress_trend ?? 'Steady',
                     'category' => 'Developmental Milestone',
                     'entity' => 'ChildProgress',
                     'metric' => number_format((float) $prg->progress_percentage, 1) . '%',
@@ -219,6 +234,67 @@ class ReportController extends Controller
         ));
     }
 
+    public function storeProgress(Request $request)
+    {
+        $validated = $request->validate([
+            'child_id' => ['required', 'exists:children,id'],
+            'record_date' => ['required', 'date'],
+            'progress_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
+            'progress_trend' => ['required', 'string', 'max:50'],
+            'milestone_note' => ['required', 'string', 'max:500'],
+        ]);
+
+        $child = Child::findOrFail($validated['child_id']);
+        $this->authorizeChildAccess($child);
+
+        ChildProgress::create($validated);
+
+        return redirect()
+            ->route('reports.index', [
+                'child_id' => $child->id,
+                'range' => $request->input('range', '30'),
+            ])
+            ->with('success', 'Developmental milestone added successfully.');
+    }
+
+    public function updateProgress(Request $request, ChildProgress $progress)
+    {
+        $child = Child::findOrFail($progress->child_id);
+        $this->authorizeChildAccess($child);
+
+        $validated = $request->validate([
+            'record_date' => ['required', 'date'],
+            'progress_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
+            'progress_trend' => ['required', 'string', 'max:50'],
+            'milestone_note' => ['required', 'string', 'max:500'],
+        ]);
+
+        $progress->update($validated);
+
+        return redirect()
+            ->route('reports.index', [
+                'child_id' => $progress->child_id,
+                'range' => $request->input('range', '30'),
+            ])
+            ->with('success', 'Developmental milestone updated successfully.');
+    }
+
+    public function destroyProgress(Request $request, ChildProgress $progress)
+    {
+        $child = Child::findOrFail($progress->child_id);
+        $this->authorizeChildAccess($child);
+
+        $childId = $progress->child_id;
+        $progress->delete();
+
+        return redirect()
+            ->route('reports.index', [
+                'child_id' => $childId,
+                'range' => $request->input('range', '30'),
+            ])
+            ->with('success', 'Developmental milestone deleted.');
+    }
+
     public function screenings()
     {
         $currentUser = $this->resolveCurrentUser();
@@ -245,13 +321,7 @@ class ReportController extends Controller
 
     public function exportPdf(Request $request, Child $child)
     {
-        $currentUser = $this->resolveCurrentUser();
-        $isAdmin = $currentUser?->role === 'NGO Administrator';
-
-        // Prevent a parent from exporting another parent's child PDF via URL tampering
-        if (! $isAdmin && $child->parent_id !== $currentUser?->id) {
-            abort(403, 'Unauthorized access to child report.');
-        }
+        $this->authorizeChildAccess($child);
 
         $startDate = $request->input('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->input('end_date', now()->toDateString());

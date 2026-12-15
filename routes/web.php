@@ -43,6 +43,11 @@ Route::get('/reports', [ReportController::class, 'index'])->name('reports.index'
 Route::get('/reports/screenings', [ReportController::class, 'screenings'])->name('reports.screenings');
 Route::get('/reports/{child}/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
 
+// ChildProgress (Developmental Milestones) CRUD
+Route::post('/reports/progress', [ReportController::class, 'storeProgress'])->name('reports.progress.store');
+Route::put('/reports/progress/{progress}', [ReportController::class, 'updateProgress'])->name('reports.progress.update');
+Route::delete('/reports/progress/{progress}', [ReportController::class, 'destroyProgress'])->name('reports.progress.destroy');
+
 /*
 |--------------------------------------------------------------------------
 | Module 5: AAC Child Mode (Adam Asyraf - UC011-UC012)

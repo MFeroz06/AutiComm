@@ -47,6 +47,25 @@
             </form>
         </div>
 
+        {{-- ==================== FLASH & VALIDATION MESSAGES ==================== --}}
+        @if (session('success'))
+            <div class="rounded-xl border border-[#5E9C76]/30 bg-[#EFF7F2] px-4 py-3 text-xs font-medium text-[#2E6B47] flex items-center justify-between">
+                <span>{{ session('success') }}</span>
+                <button type="button" onclick="this.parentElement.remove()" class="text-[#2E6B47]/70 hover:text-[#2E6B47] font-bold">&times;</button>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-[#E07A5F]/35 bg-[#FDF3F0] px-4 py-3 text-xs text-[#B84A30]">
+                <div class="font-bold mb-1">Please fix the following errors:</div>
+                <ul class="list-disc pl-4 space-y-0.5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         @if ($selectedChild)
             @php
                 $hasRecords = $timeline->isNotEmpty();
@@ -162,8 +181,12 @@
                             </p>
                         </div>
 
-                        {{-- Filter Tabs --}}
+                        {{-- Filter Tabs + Add Milestone Button --}}
                         <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="openCreateMilestoneModal()"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#5E9C76] hover:bg-[#4B8260] text-white shadow-2xs transition">
+                                + Add Milestone
+                            </button>
                             <button type="button" onclick="filterTimeline('all')" data-filter="all"
                                     class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2C6693] text-white transition">
                                 All ({{ $timeline->count() }})
@@ -226,10 +249,37 @@
                                             {{ $item['badge'] }}
                                         </span>
                                     </div>
-                                    <div class="md:col-span-2 md:text-right">
-                                        <span class="text-[11px] text-slate-500 line-clamp-2" title="{{ $item['note'] }}">
+                                    <div class="md:col-span-2 md:text-right space-y-1.5">
+                                        <span class="block text-[11px] text-slate-500 line-clamp-2" title="{{ $item['note'] }}">
                                             {{ $item['note'] }}
                                         </span>
+
+                                        @if ($item['type'] === 'progress')
+                                            <div class="flex items-center md:justify-end gap-1.5 pt-0.5">
+                                                <button type="button"
+                                                        onclick="openEditMilestoneModal(this)"
+                                                        data-action="{{ route('reports.progress.update', $item['progress_id']) }}"
+                                                        data-date="{{ $item['raw_date'] }}"
+                                                        data-percentage="{{ $item['raw_percentage'] }}"
+                                                        data-trend="{{ $item['raw_trend'] }}"
+                                                        data-note="{{ $item['note'] }}"
+                                                        class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#EAF2F8] text-[#2C6693] hover:bg-[#D6E6F2] transition">
+                                                    Edit
+                                                </button>
+                                                <form method="POST"
+                                                      action="{{ route('reports.progress.destroy', $item['progress_id']) }}"
+                                                      onsubmit="return confirm('Delete this developmental milestone?');"
+                                                      class="inline">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <input type="hidden" name="range" value="{{ $range }}">
+                                                    <button type="submit"
+                                                            class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#FDF3F0] text-[#E07A5F] hover:bg-[#FADFD7] transition">
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach
@@ -446,95 +496,153 @@
                         <div class="flex items-start justify-between border-b border-slate-200 pb-4">
                             <div>
                                 <div class="text-base font-bold text-[#2C6693]">AutiComm Early Screening &amp; Analytics Report</div>
-                                <div class="text-[11px] text-slate-500 mt-0.5">Aligned with JKM BPPOKU Pindaan 2019 &amp; M-CHAT-R Clinical Guidelines</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Period: {{ $startDate }} to {{ $endDate }}</div>
                             </div>
-                            <div class="text-right text-[11px] text-slate-500">
-                                <div>Generated: <strong class="text-slate-800">{{ now()->format('d M Y') }}</strong></div>
-                                <div>Report ID: <strong class="text-slate-800">RPT-{{ $childCode }}-{{ now()->format('Y') }}</strong></div>
-                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase {{ $riskBadgeClass }}">
+                                {{ $riskLevel }}
+                            </span>
                         </div>
 
-                        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
                             <div>
-                                <div class="text-[10px] uppercase text-slate-400 font-semibold">Child Full Name</div>
-                                <div class="font-bold text-slate-900 mt-0.5">{{ $selectedChild->full_name }}</div>
+                                <div class="text-[10px] uppercase font-semibold text-slate-400">Child Name</div>
+                                <div class="font-bold text-slate-900">{{ $selectedChild->full_name }} ({{ $childCode }})</div>
                             </div>
                             <div>
-                                <div class="text-[10px] uppercase text-slate-400 font-semibold">MyKid Number</div>
-                                <div class="font-semibold text-slate-800 mt-0.5">{{ $selectedChild->mykid_number }}</div>
+                                <div class="text-[10px] uppercase font-semibold text-slate-400">MyKid / BPPOKU</div>
+                                <div class="font-semibold text-slate-800">{{ $selectedChild->mykid_number }} &bull; {{ $selectedChild->bppoku_status ?? 'Pending' }}</div>
                             </div>
                             <div>
-                                <div class="text-[10px] uppercase text-slate-400 font-semibold">Age / Gender</div>
-                                <div class="font-semibold text-slate-800 mt-0.5">{{ $selectedChild->ageInMonths() }} Months &bull; {{ $selectedChild->gender }}</div>
+                                <div class="text-[10px] uppercase font-semibold text-slate-400">Latest M-CHAT-R</div>
+                                <div class="font-bold {{ $riskValueColor }}">{{ $latestScreening ? $latestScreening->total_score . ' / 20' : 'N/A' }}</div>
                             </div>
                             <div>
-                                <div class="text-[10px] uppercase text-slate-400 font-semibold">BPPOKU Status</div>
-                                <div class="font-semibold text-[#5E9C76] mt-0.5">{{ $selectedChild->bppoku_status }} (Bahagian A)</div>
+                                <div class="text-[10px] uppercase font-semibold text-slate-400">Milestone Progress</div>
+                                <div class="font-bold text-[#2C6693]">{{ $latestProgressPct }} ({{ $latestProgressTrend }})</div>
                             </div>
-                            <div>
-                                <div class="text-[10px] uppercase text-slate-400 font-semibold">Latest M-CHAT-R Score</div>
-                                <div class="font-bold {{ $riskValueColor }} mt-0.5">
-                                    {{ $latestScreening ? $latestScreening->total_score . ' / 20 (' . strtoupper($latestScreening->risk_level) . ')' : 'Not Screened' }}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-[10px] uppercase text-slate-400 font-semibold">Milestone Progress</div>
-                                <div class="font-bold text-[#2C6693] mt-0.5">{{ $latestProgressPct }} Achieved</div>
-                            </div>
-                        </div>
-
-                        <div class="p-3 rounded-lg bg-[#FDF8EF]/80 border border-[#D49A42]/30 text-[11px] text-slate-600">
-                            <strong class="text-[#D49A42]">Clinical Screening Disclaimer:</strong> M-CHAT-R results serve as an early developmental screening indicator and do not constitute a formal medical diagnosis. Medium and high-risk scores should be referred to a pediatrician or child psychiatrist.
                         </div>
                     </div>
 
-                    <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
-                        <button type="button" onclick="closePdfModal()" class="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600">
-                            Close Preview
+                    <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+                        <button type="button" onclick="closePdfModal()"
+                                class="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 transition">
+                            Cancel
                         </button>
                         <a href="{{ route('reports.pdf', ['child' => $selectedChild->id, 'start_date' => $startDate, 'end_date' => $endDate]) }}"
-                           class="px-4 py-2 rounded-lg bg-[#2C6693] hover:bg-[#214E72] text-white text-xs font-semibold shadow-xs transition">
+                           class="px-4 py-2 rounded-lg bg-[#2C6693] hover:bg-[#214E72] text-white text-xs font-semibold transition">
                             Download Official PDF
                         </a>
                     </div>
                 </div>
             </div>
+
+            {{-- ==================== ADD / EDIT MILESTONE MODAL ==================== --}}
+            <div id="milestoneModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+                <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <div>
+                            <h3 id="milestoneModalTitle" class="text-sm font-bold text-slate-900">Add Developmental Milestone</h3>
+                            <p class="text-[11px] text-slate-500">{{ $selectedChild->full_name }} ({{ $childCode }})</p>
+                        </div>
+                        <button type="button" onclick="closeMilestoneModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-200/70">
+                            &times;
+                        </button>
+                    </div>
+
+                    <form id="milestoneForm" method="POST" action="{{ route('reports.progress.store') }}" class="p-6 space-y-4 text-xs">
+                        @csrf
+                        <input type="hidden" id="milestoneMethod" name="_method" value="POST" disabled>
+                        <input type="hidden" name="child_id" value="{{ $selectedChild->id }}">
+                        <input type="hidden" name="range" value="{{ $range }}">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="milestoneDate" class="block font-semibold text-slate-700 mb-1">Record Date</label>
+                                <input type="date" id="milestoneDate" name="record_date" required
+                                       value="{{ now()->toDateString() }}"
+                                       class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2C6693]/20 focus:border-[#2C6693]">
+                            </div>
+
+                            <div>
+                                <label for="milestonePercentage" class="block font-semibold text-slate-700 mb-1">Progress (%)</label>
+                                <input type="number" id="milestonePercentage" name="progress_percentage" required
+                                       min="0" max="100" step="0.1" placeholder="e.g. 72.5"
+                                       class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2C6693]/20 focus:border-[#2C6693]">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="milestoneTrend" class="block font-semibold text-slate-700 mb-1">Progress Trend</label>
+                            <select id="milestoneTrend" name="progress_trend" required
+                                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#2C6693]/20 focus:border-[#2C6693]">
+                                <option value="Improving">Improving</option>
+                                <option value="Steady">Steady</option>
+                                <option value="Needs Attention">Needs Attention</option>
+                                <option value="Breakthrough">Breakthrough</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="milestoneNote" class="block font-semibold text-slate-700 mb-1">Milestone Note</label>
+                            <textarea id="milestoneNote" name="milestone_note" rows="3" required maxlength="500"
+                                      placeholder="Describe observed developmental progress or speech/motor milestone..."
+                                      class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2C6693]/20 focus:border-[#2C6693]"></textarea>
+                        </div>
+
+                        <div class="pt-2 flex items-center justify-end gap-2">
+                            <button type="button" onclick="closeMilestoneModal()"
+                                    class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold transition">
+                                Cancel
+                            </button>
+                            <button type="submit" id="milestoneSubmitBtn"
+                                    class="px-4 py-2 rounded-lg bg-[#2C6693] hover:bg-[#214E72] text-white font-semibold transition">
+                                Save Milestone
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         @else
-            <div class="rounded-2xl bg-[#FDF8EF] border border-[#D49A42]/30 p-6 text-sm text-slate-700">
-                No active child profiles found in the database.
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-10 text-center">
+                <h2 class="text-base font-bold text-slate-800">No Active Child Profiles Found</h2>
+                <p class="text-xs text-slate-500 mt-1">Register a child profile first to view screening and developmental analytics.</p>
             </div>
         @endif
     </div>
 </div>
 
 <script>
-    const ROWS_PER_PAGE = 8;
+    const PAGE_SIZE = 8;
     let currentFilter = 'all';
     let currentPage = 1;
 
-    function renderTimeline() {
+    function getFilteredRows() {
         const allRows = Array.from(document.querySelectorAll('.timeline-row'));
-        const matchedRows = allRows.filter(row => currentFilter === 'all' || row.dataset.type === currentFilter);
-        const totalItems = matchedRows.length;
-        const totalPages = Math.max(1, Math.ceil(totalItems / ROWS_PER_PAGE));
+        return currentFilter === 'all'
+            ? allRows
+            : allRows.filter(row => row.dataset.type === currentFilter);
+    }
 
-        if (currentPage > totalPages) currentPage = totalPages;
-        if (currentPage < 1) currentPage = 1;
+    function renderTimelinePage() {
+        const allRows = Array.from(document.querySelectorAll('.timeline-row'));
+        if (!allRows.length) return;
 
-        const startIdx = (currentPage - 1) * ROWS_PER_PAGE;
-        const endIdx = startIdx + ROWS_PER_PAGE;
+        const filtered = getFilteredRows();
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        currentPage = Math.min(Math.max(1, currentPage), totalPages);
+
+        const startIdx = (currentPage - 1) * PAGE_SIZE;
+        const endIdx = startIdx + PAGE_SIZE;
 
         allRows.forEach(row => row.classList.add('hidden'));
-        matchedRows.slice(startIdx, endIdx).forEach(row => row.classList.remove('hidden'));
+        filtered.slice(startIdx, endIdx).forEach(row => row.classList.remove('hidden'));
 
         const label = document.getElementById('visibleCountLabel');
         if (label) {
-            if (totalItems === 0) {
+            if (filtered.length === 0) {
                 label.textContent = 'Showing 0 records';
             } else {
-                const fromNum = startIdx + 1;
-                const toNum = Math.min(endIdx, totalItems);
-                label.textContent = `Showing ${fromNum}–${toNum} of ${totalItems} records`;
+                label.textContent = `Showing ${startIdx + 1}–${Math.min(endIdx, filtered.length)} of ${filtered.length} records`;
             }
         }
 
@@ -547,52 +655,91 @@
         const nextBtn = document.getElementById('nextPageBtn');
         if (prevBtn) prevBtn.disabled = currentPage <= 1;
         if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
-
-        const controls = document.getElementById('paginationControls');
-        if (controls) {
-            controls.classList.toggle('hidden', totalItems <= ROWS_PER_PAGE);
-        }
     }
 
     function filterTimeline(type) {
         currentFilter = type;
         currentPage = 1;
 
-        document.querySelectorAll('.filter-tab').forEach(btn => {
-            const active = btn.dataset.filter === type;
-            btn.classList.toggle('ring-2', active);
-            btn.classList.toggle('ring-[#2C6693]/40', active);
-            btn.classList.toggle('font-bold', active);
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            const isActive = tab.dataset.filter === type;
+            tab.classList.toggle('ring-2', isActive);
+            tab.classList.toggle('ring-offset-1', isActive);
+            tab.classList.toggle('ring-[#2C6693]/40', isActive);
         });
 
-        renderTimeline();
+        renderTimelinePage();
     }
 
     function changePage(delta) {
         currentPage += delta;
-        renderTimeline();
+        renderTimelinePage();
     }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        if (document.getElementById('timelineContainer')) {
-            renderTimeline();
-        }
-    });
 
     function openPdfModal() {
         const modal = document.getElementById('pdfModal');
-        if (modal) {
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
     }
 
     function closePdfModal() {
         const modal = document.getElementById('pdfModal');
-        if (modal) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
     }
+
+    function openCreateMilestoneModal() {
+        const modal = document.getElementById('milestoneModal');
+        const form = document.getElementById('milestoneForm');
+        const methodInput = document.getElementById('milestoneMethod');
+        if (!modal || !form) return;
+
+        document.getElementById('milestoneModalTitle').textContent = 'Add Developmental Milestone';
+        document.getElementById('milestoneSubmitBtn').textContent = 'Save Milestone';
+
+        form.action = @json(route('reports.progress.store'));
+        methodInput.disabled = true;
+
+        document.getElementById('milestoneDate').value = @json(now()->toDateString());
+        document.getElementById('milestonePercentage').value = '';
+        document.getElementById('milestoneTrend').value = 'Improving';
+        document.getElementById('milestoneNote').value = '';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function openEditMilestoneModal(btn) {
+        const modal = document.getElementById('milestoneModal');
+        const form = document.getElementById('milestoneForm');
+        const methodInput = document.getElementById('milestoneMethod');
+        if (!modal || !form) return;
+
+        document.getElementById('milestoneModalTitle').textContent = 'Edit Developmental Milestone';
+        document.getElementById('milestoneSubmitBtn').textContent = 'Update Milestone';
+
+        form.action = btn.dataset.action;
+        methodInput.value = 'PUT';
+        methodInput.disabled = false;
+
+        document.getElementById('milestoneDate').value = btn.dataset.date;
+        document.getElementById('milestonePercentage').value = btn.dataset.percentage;
+        document.getElementById('milestoneTrend').value = btn.dataset.trend;
+        document.getElementById('milestoneNote').value = btn.dataset.note;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeMilestoneModal() {
+        const modal = document.getElementById('milestoneModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    document.addEventListener('DOMContentLoaded', renderTimelinePage);
 </script>
 @endsection
