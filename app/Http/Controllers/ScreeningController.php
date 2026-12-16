@@ -16,12 +16,12 @@ class ScreeningController extends Controller
     private function authorizeAdmin(): void
     {
         $user = Auth::user();
-        $role = strtolower($user->role ?? '');
-        abort_unless(
-            $user && (in_array($role, ['ngo admin', 'ngo administrator', 'admin']) || (method_exists($user, 'isAdmin') && $user->isAdmin())),
-            403,
-            'Unauthorized. NGO Admin access only.'
+        $isAdmin = $user && (
+            (method_exists($user, 'isAdmin') && $user->isAdmin()) ||
+            in_array(strtolower(trim($user->role ?? '')), ['ngo admin', 'ngo administrator', 'admin'])
         );
+
+        abort_unless($isAdmin, 403, 'Unauthorized: Only NGO Administrators can manage M-CHAT-R questions.');
     }
 
     private function getParentId(): int

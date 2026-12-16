@@ -51,6 +51,10 @@
                            class="flex items-center justify-between px-3 py-2.5 rounded-lg transition {{ request()->is('reports/screenings*') ? 'bg-[#D5E9F7] text-[#1B6B93] font-semibold' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
                             <span>Screening Reports</span>
                         </a>
+                        <a href="{{ url('/screening/questions') }}"
+                           class="flex items-center justify-between px-3 py-2.5 rounded-lg transition {{ request()->is('screening/questions*') ? 'bg-[#D5E9F7] text-[#1B6B93] font-semibold' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
+                            <span>M-CHAT-R Questions</span>
+                        </a>
                         <a href="{{ url('/reports') }}"
                            class="flex items-center justify-between px-3 py-2.5 rounded-lg transition {{ request()->is('reports') ? 'bg-[#D5E9F7] text-[#1B6B93] font-semibold' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
                             <span>Analytics</span>
